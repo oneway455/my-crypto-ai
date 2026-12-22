@@ -86,5 +86,31 @@ $('cancelTrade').onclick=()=>{$('tradeModal').classList.remove('open');};
 $('approveTrade').onclick=()=>{let n=Number($('amount').value),asset=$('asset').value,note=$('reason').value.trim();if(!Number.isFinite(n)||n<5||n>40||n>cash){alert('Enter NZ$5–NZ$40, not more than available demo cash.');return;}if(positions.reduce((s,p)=>s+p.amount,0)+n>200){alert('The NZ$200 demo exposure limit has been reached.');return;}cash-=n;positions.push({asset,amount:n,note});render();log(`Approved paper trade: ${asset}, ${fmt(n)}. Simulated only; no exchange order.`);$('tradeModal').classList.remove('open');};
 $('reset').onclick=()=>{cash=200;positions=[];daily=0;render();log('Demo account reset to NZ$200.00.');};
 $('clearLog').onclick=()=>{$('log').textContent='[system] Activity log cleared.';};
+ // LIVE CRYPTO PRICES - NZD
+async function loadLivePrices(){
+ const coins = 'bitcoin,ethereum,solana,litecoin';
+ const url = 'https://api.coingecko.com/api/v3/simple/price?ids='+coins+'&vs_currencies=nzd&include_24hr_change=true';
+ try {
+  const response = await fetch(url);
+  if(!response.ok) throw new Error('Price feed unavailable');
+  const data = await response.json();
+  const ids = ['bitcoin','ethereum','solana','litecoin'];
+  const symbols = ['BTC','ETH','SOL','LTC'];
+  const rows = document.querySelectorAll('#overview .coin');
+  rows.forEach((row,i)=>{
+   const price = data[ids[i]]?.nzd;
+   const change = data[ids[i]]?.nzd_24h_change;
+   if(price == null) return;
+   const display = row.parentElement.querySelector('.price');
+   display.innerHTML = '<b>NZ$'+price.toLocaleString('en-NZ')+'</b><div class="'+(change>=0?'green':'red')+' small">'+(change>=0?'+':'')+change.toFixed(2)+'% (24h)</div>';
+  });
+  document.querySelector('#overview .head .pill').textContent='LIVE · CoinGecko';
+ } catch(error) {
+  console.log('Live prices unavailable:',error);
+  document.querySelector('#overview .head .pill').textContent='Live feed unavailable';
+ }
+}
+loadLivePrices();
+setInterval(loadLivePrices,60000);
 render();
 </script></body></html>
